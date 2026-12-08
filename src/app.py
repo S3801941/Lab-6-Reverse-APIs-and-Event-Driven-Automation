@@ -247,7 +247,40 @@ def restconf_system(request: Request):
     return {"status": "success", "output_file": "data/restconf_system.json"}
 
 
+# 5. Use NETCONF to retrieve system/platform information from a network device and save the output to data/netconf_system.xml, parsing it to return a JSON summary.
+# This request will have the log markers of WEBHOOK_RECEIVED=/netconf/system, NETCONF_CALLED, and RAW_SAVED=netconf_system.xml
+@app.get("/netconf/system")
+def netconf_system(request: Request):
+    log("WEBHOOK_RECEIVED=/netconf/system")
 
+    # validate security token
+    token = request.headers.get("X-Webhook-Token")
+    if not token or token != SHARED_TOKEN:
+        log("SECURITY_VALIDATION=FAIL")
+        raise HTTPException(status_code=401, detail="Invalid or missing token")
+    log("SECURITY_VALIDATION=TRUE")
+
+    from ncclient import manager
+
+    # WARNING: Hardcoding credentials is insecure and should be avoided in production environments.
+    auth = {"host": "devnetsandboxiosxec9k.cisco.com", "port": 830, "username": "s3801941", "password": "q7*_9b6W1NTsv", "hostkey_verify": False}
+
+    # Make the NETCONF connection and retrieve system platform information
+    try:
+        with manager.connect(**auth) as m:
+            response = m.get(filter=("subtree", "<system xmlns='http://openconfig.net/yang/system'/>"))
+    except Exception as e:
+        log(f"NETCONF_FAIL: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to retrieve system information via NETCONF")
+    log("NETCONF_CALLED")
+
+    # Save the raw XML response to a file
+    with open("data/netconf_system.xml", "w") as f:
+        f.write(str(response))
+    log("RAW_SAVED=netconf_system.xml")
+
+    # Return a short JSON summary
+    return {"status": "success", "output_file": "data/netconf_system.xml"}
 
 
 
