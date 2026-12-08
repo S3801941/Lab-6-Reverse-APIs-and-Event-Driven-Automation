@@ -7,8 +7,7 @@
 # When the server starts up it will log Server_STARTED and SECURITY_VALIDATION=TRUE or FALSE depending on if the shared token is valid or missing returning a 401 Unauthorized if invalid.
 # The application will be able to do the following things:
 #
-# 2. Create a deck, draw 1 card, and save the card information to data/card.json and data/card.txt
-# This request will have the log markers of WEBHOOK_RECEIVED=/card, CARD_API_CALLED, and RAW_SAVED=card.json
+
 #
 # 3. Connect with netwmiko to a cisco DevNet sandbox and execute a read only command, saving the output to data/device_cmd.txt, returning short json response.
 # This request will have the log markers of WEBHOOK_RECEIVED=/device/command, NETWORK_DEVICE_CALLED, and CONNECT_OK: NETMIKO
@@ -114,9 +113,48 @@ def get_joke(request: Request):
     return {"joke": joke}
 
 
+# 2. Create a deck, draw 1 card, and save the card information to data/card.json and data/card.txt
+# This request will have the log markers of WEBHOOK_RECEIVED=/card, CARD_API_CALLED, and RAW_SAVED=card.json
 
+@app.get("/card")
+def get_card(request: Request):
+    log("WEBHOOK_RECEIVED=/card")
 
+    # validate security token
+    token = request.headers.get("X-Webhook-Token")
+    if not token or token != SHARED_TOKEN:
+        log("SECURITY_VALIDATION=FAIL")
+        raise HTTPException(status_code=401, detail="Invalid or missing token")
+    log("SECURITY_VALIDATION=TRUE")
 
+    # Create a new deck and draw 1 card from the deck
+    response = requests.get("https://deckofcardsapi.com/api/deck/new/draw/?count=1")
+    log("CARD_API_CALLED")
+
+    if response.status_code != 200:
+        log("CARD_FETCH=FAIL", status_code=response.status_code)
+        raise HTTPException(status_code=500, detail="Failed to fetch card")
+
+    response_json = response.json()
+
+    # Parse the first card from the response JSON to include only the card code, value, and suit.
+    card = response_json.get("cards")[0]
+    card = {
+        "code": card.get("code"),
+        "value": card.get("value"),
+        "suit": card.get("suit")
+    }
+    with open("data/card.json", "w") as f:
+        json.dump(response_json, f)
+    log("RAW_SAVED=card.json")
+
+    # Save the parsed card information to a text file formated as follows: "code: <code>, value: <value>, suit: <suit>".
+    with open("data/card.txt", "w") as f:
+        f.write(f"code: {card['code']}\nvalue: {card['value']}\nsuit: {card['suit']}")
+
+    log("CARD_FETCH=SUCCESS")
+
+    return {"card": card}
 
 
 
