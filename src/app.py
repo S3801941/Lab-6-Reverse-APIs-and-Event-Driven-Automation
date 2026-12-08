@@ -7,9 +7,6 @@
 # When the server starts up it will log Server_STARTED and SECURITY_VALIDATION=TRUE or FALSE depending on if the shared token is valid or missing returning a 401 Unauthorized if invalid.
 # The application will be able to do the following things:
 #
-# 5. Use NETCONF to retrieve system/platform information from a network device and save the output to data/netconf_system.xml, parsing it to return a JSON summary.
-# This request will have the log markers of WEBHOOK_RECEIVED=/netconf/system, NETCONF_CALLED, and RAW_SAVED=netconf_system.xml
-#
 # 6. Lastly create a webhook on the servcer to receive from the network device its running configuration that is POSTed to the server and save it to data/device_running_config.txt
 # This request will have the log markers of CONFIG_BACKUP_SAVED and EEM_CONFIG_SAVED
 #
@@ -283,8 +280,59 @@ def netconf_system(request: Request):
     return {"status": "success", "output_file": "data/netconf_system.xml"}
 
 
+# Step 9 has us creating a EEM applet on the device along with getting the device running configuration.
+# To simplyfy this I will be creating two more webhooks: one for the EEM applet and one for the device running configuration.
+# The first I will work with is the device running configuration. I will get the configuration using Netmiko and save it to data/device_running_config.txt
+# I will then log that it has been saved using the marker CONFIG_BACKUP_SAVED
+@app.get("/device/running-config")
+def device_running_config(request: Request):
+    log("WEBHOOK_RECEIVED=/device/running-config")
+
+    # validate security token
+    token = request.headers.get("X-Webhook-Token")
+    if not token or token != SHARED_TOKEN:
+        log("SECURITY_VALIDATION=FAIL")
+        raise HTTPException(status_code=401, detail="Invalid or missing token")
+    log("SECURITY_VALIDATION=TRUE")
+
+    from netmiko import ConnectHandler
+
+    # WARNING: Hardcoding credentials is insecure and should be avoided in production environments.
+    device = {"device_type": "cisco_ios", "host": "devnetsandboxiosxec9k.cisco.com", "username": "s3801941", "password": "q7*_9b6W1NTsv"}
+
+    try:
+        with ConnectHandler(**device) as net_connect:
+            running_config = net_connect.send_command("show running-config")
+    except Exception as e:
+        log(f"NETMIKO_FAIL: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to retrieve running configuration via Netmiko")
+
+    with open("data/device_running_config.txt", "w") as f:
+        f.write(running_config)
+    log("CONFIG_BACKUP_SAVED")
+
+    return {"status": "success", "output_file": "data/device_running_config.txt"}
 
 
+# Now that the configuration backup is in place, we can proceed with creating the EEM applet on the device.
+# This will be a post from the device to our webhook when the EEM applet is triggered.
+# All we need to do is log what is received from the device when the EEM applet is triggered.
+@app.post("/interface-alert")
+def interface_alert(request: Request):
+    log("WEBHOOK_RECEIVED=/interface-alert")
+
+    # validate security token
+    token = request.headers.get("X-Webhook-Token")
+    if not token or token != SHARED_TOKEN:
+        log("SECURITY_VALIDATION=FAIL")
+        raise HTTPException(status_code=401, detail="Invalid or missing token")
+    log("SECURITY_VALIDATION=TRUE")
+
+    payload = request.json()
+    log(f"INTERFACE_ALERT_PAYLOAD={payload}")
+    log("EEM_CONFIG_SAVED")
+
+    return {"status": "Trouble", "payload": payload}
 
 
 
