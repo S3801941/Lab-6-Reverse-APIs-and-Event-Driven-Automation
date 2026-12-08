@@ -5,12 +5,8 @@
 # The application will be set up with a shared token check for all POST endpoints and will have a centralized log(marker, **fields) function for consistent logging.
 # I will also use pydantic models for request payloads if needed.
 # When the server starts up it will log Server_STARTED and SECURITY_VALIDATION=TRUE or FALSE depending on if the shared token is valid or missing returning a 401 Unauthorized if invalid.
-# The application will be able to do the following things:
-#
-# 6. Lastly create a webhook on the servcer to receive from the network device its running configuration that is POSTed to the server and save it to data/device_running_config.txt
-# This request will have the log markers of CONFIG_BACKUP_SAVED and EEM_CONFIG_SAVED
-#
-# Once all of these are made I will test the endpoints to ensure they are functioning correctly and the logs are being generated as expected.
+
+# Once all of the endpoints are made I will test the endpoints to ensure they are functioning correctly and the logs are being generated as expected.
 # From there I will create a data/summary.txt file to consolidate all the important information from the previous steps for an easy overview and reference.
 # Once the summary is created, I will review it to ensure all key information from the previous steps is accurately captured and then log TESTING_COMPLETE.
 # At that point, the lab will be considered complete and all key steps will have been documented and logged, and the log file will be ended with LAB6_END.
