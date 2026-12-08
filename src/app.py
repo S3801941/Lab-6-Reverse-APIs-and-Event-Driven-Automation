@@ -7,14 +7,6 @@
 # When the server starts up it will log Server_STARTED and SECURITY_VALIDATION=TRUE or FALSE depending on if the shared token is valid or missing returning a 401 Unauthorized if invalid.
 # The application will be able to do the following things:
 #
-
-#
-# 3. Connect with netwmiko to a cisco DevNet sandbox and execute a read only command, saving the output to data/device_cmd.txt, returning short json response.
-# This request will have the log markers of WEBHOOK_RECEIVED=/device/command, NETWORK_DEVICE_CALLED, and CONNECT_OK: NETMIKO
-#
-# 4. Use RESTCONF to get system information from a network device and save the output to data/restconf_system.json and returning a JSON summary.
-# This request will have the log markers of WEBHOOK_RECEIVED=/restconf/system, RESTCONF_CALLED, and RAW_SAVED=restconf_system.json
-#
 # 5. Use NETCONF to retrieve system/platform information from a network device and save the output to data/netconf_system.xml, parsing it to return a JSON summary.
 # This request will have the log markers of WEBHOOK_RECEIVED=/netconf/system, NETCONF_CALLED, and RAW_SAVED=netconf_system.xml
 #
@@ -29,6 +21,7 @@
 
 from fastapi import FastAPI, Request, HTTPException
 import requests
+import getpass
 import logging
 import datetime
 import json
@@ -157,11 +150,100 @@ def get_card(request: Request):
     return {"card": card}
 
 
+# 3. Connect with netwmiko to a cisco DevNet sandbox and execute a read only command, saving the output to data/device_cmd.txt, returning short json response.
+# This request will have the log markers of WEBHOOK_RECEIVED=/device/command, NETWORK_DEVICE_CALLED, and CONNECT_OK: NETMIKO
+@app.get("/device/command")
+def device_command(request: Request):
+    log("WEBHOOK_RECEIVED=/device/command")
+
+    # validate security token
+    token = request.headers.get("X-Webhook-Token")
+    if not token or token != SHARED_TOKEN:
+        log("SECURITY_VALIDATION=FAIL")
+        raise HTTPException(status_code=401, detail="Invalid or missing token")
+    log("SECURITY_VALIDATION=TRUE")
+
+    # Connect to the Cisco DevNet sandbox using Netmiko and execute a read-only command
+    import getpass
+    from netmiko import ConnectHandler
+
+    # Define the network device connection parameters for Netmiko
+
+    device = {
+        "device_type": "cisco_ios",
+        "host": "devnetsandboxiosxec9k.cisco.com",
+    # WARNING: Hardcoding credentials is insecure and should be avoided in production environments.
+    # The reason I am doing it here is because the DevNet sandbox requires specific credentials for access instead of developer/C1sco12345.
+    # In order to allow the script to connect to the DevNet sandbox, we need to use the specific credentials provided.
+    # This is why the username and password are hardcoded below. Also they are not useable anymore once I have submited this assignment.
+        "username": "s3801941",
+        "password": "q7*_9b6W1NTsv",
+    }
+
+    # Establish a connection to the network device using Netmiko
+    net_connect = ConnectHandler(**device)
+    log("NETWORK_DEVICE_CALLED")
+
+    # Execute the read-only command on the network device
+    try:
+        output = net_connect.send_command("show version")
+    except Exception as e:
+        log(f"CONNECT_FAIL: NETMIKO - {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to execute command on network device")
+    log("CONNECT_OK: NETMIKO")
+
+    # Save the command output to a text file
+    with open("data/device_cmd.txt", "w") as f:
+        f.write(output)
+
+    # Return a short JSON response indicating success
+    return {"status": "success", "output_file": "data/device_cmd.txt", "command": "show version"}
 
 
+# 4. Use RESTCONF to get system information from a network device and save the output to data/restconf_system.json and returning a JSON summary.
+# This request will have the log markers of WEBHOOK_RECEIVED=/restconf/system, RESTCONF_CALLED, and RAW_SAVED=restconf_system.
+@app.post("/restconf/system")
+def restconf_system(request: Request):
+    log("WEBHOOK_RECEIVED=/restconf/system")
 
+    # validate security token
+    token = request.headers.get("X-Webhook-Token")
+    if not token or token != SHARED_TOKEN:
+        log("SECURITY_VALIDATION=FAIL")
+        raise HTTPException(status_code=401, detail="Invalid or missing token")
+    log("SECURITY_VALIDATION=TRUE")
 
+    import requests
+    import json
 
+    # Define the RESTCONF URL and headers
+    url = "https://devnetsandboxiosxec9k.cisco.com/restconf/data/ietf-system:system"
+    headers = {
+        "Accept": "application/yang-data+json",
+    }
+    
+    # WARNING: Hardcoding credentials is insecure and should be avoided in production environments.
+    # The reason I am doing it here is because the DevNet sandbox requires specific credentials for access instead of developer/C1sco12345.
+    # In order to allow the script to connect to the DevNet sandbox, we need to use the specific credentials provided.
+    # This is why the username and password are hardcoded below. Also they are not useable anymore once I have submited this assignment.
+    auth = ("s3801941", "q7*_9b6W1NTsv")
+
+    # Make the RESTCONF GET request to retrieve system information
+    try:
+        response = requests.get(url, headers=headers, auth=auth, verify=False)
+        response.raise_for_status()
+    except Exception as e:
+        log(f"RESTCONF_FAIL: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to retrieve system information via RESTCONF")
+    log("RESTCONF_CALLED")
+
+    # Save the raw JSON response to a file
+    with open("data/restconf_system.json", "w") as f:
+        f.write(response.text)
+    log("RAW_SAVED=restconf_system")
+
+    # Return a short JSON summary
+    return {"status": "success", "output_file": "data/restconf_system.json"}
 
 
 
