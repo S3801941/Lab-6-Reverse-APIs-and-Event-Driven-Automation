@@ -186,7 +186,7 @@ def device_command(request: Request):
 
     # Execute the read-only command on the network device
     try:
-        output = net_connect.send_command("show version")
+        output = net_connect.send_command("show interfaces gigabitEthernet 1/0/1")
     except Exception as e:
         log(f"CONNECT_FAIL: NETMIKO - {str(e)}")
         raise HTTPException(status_code=500, detail="Failed to execute command on network device")
@@ -197,12 +197,12 @@ def device_command(request: Request):
         f.write(output)
 
     # Return a short JSON response indicating success
-    return {"status": "success", "output_file": "data/device_cmd.txt", "command": "show version"}
+    return {"status": "success", "output_file": "data/device_cmd.txt", "command": "show interfaces gigabitEthernet 1/0/1"}
 
 
 # 4. Use RESTCONF to get system information from a network device and save the output to data/restconf_system.json and returning a JSON summary.
 # This request will have the log markers of WEBHOOK_RECEIVED=/restconf/system, RESTCONF_CALLED, and RAW_SAVED=restconf_system.
-@app.post("/restconf/system")
+@app.get("/restconf/system")
 def restconf_system(request: Request):
     log("WEBHOOK_RECEIVED=/restconf/system")
 
@@ -217,7 +217,8 @@ def restconf_system(request: Request):
     import json
 
     # Define the RESTCONF URL and headers
-    url = "https://devnetsandboxiosxec9k.cisco.com/restconf/data/ietf-system:system"
+    # I am useing openconfig-system model for RESTCONF requests because the switch does not support ietf-system model.
+    url = "https://devnetsandboxiosxec9k.cisco.com/restconf/data/openconfig-system:system"
     headers = {
         "Accept": "application/yang-data+json",
     }
@@ -240,10 +241,11 @@ def restconf_system(request: Request):
     # Save the raw JSON response to a file
     with open("data/restconf_system.json", "w") as f:
         f.write(response.text)
-    log("RAW_SAVED=restconf_system")
+    log("RAW_SAVED=restconf_system.json")
 
     # Return a short JSON summary
     return {"status": "success", "output_file": "data/restconf_system.json"}
+
 
 
 
