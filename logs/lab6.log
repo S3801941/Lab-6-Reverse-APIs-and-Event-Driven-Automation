@@ -1,0 +1,8 @@
+LAB6_START
+[STEP 2] Dev Container Started
+PKG_OK: fastapi
+PKG_OK: netmiko
+PKG_OK: requests
+PKG_OK: uvicorn
+PKG_OK: ncclient
+PKG_OK: xmltodict
