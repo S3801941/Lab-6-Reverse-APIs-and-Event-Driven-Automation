@@ -1,0 +1,26 @@
+############################################################################
+Cisco Catalyst 8000v EEM_CONFIG
+############################################################################
+
+
+event manager applet INTERFACE_ALLERT
+ description "Trigger webhook on interface state changes"
+ event syslog pattern ".*LINK-.*UPDOWN.*"
+ action 1.0  info type routername
+ action 10.0 syslog msg "Interface change webhook sent for $interface_name"
+ action 2.0  info type interface-names
+ action 3.0  cli command "show ip interface brief"
+ action 4.0  set webhook_url "https://scaling-winner-4j579g4gvp942qv7g-8000.app.github.dev/interface-alert"
+ action 5.0  set device_name "$_info_routername"
+ action 6.0  set interface_name "$_info_interface_name"
+ action 7.0  set timestamp "$_event_pub_time"
+ action 8.0  set interface_data "{"event_type":"interface_change","device":"$device_name","interface":"$interface_name","timestamp":"$timestamp"}"
+ action 9.0  cli command "guestshell run curl -sS -X POST $webhook_url -H Content-Type:application/json -H X-Webhook-Token:test-token --data-raw $interface_data"
+
+############################################################################
+Potential Alternatives
+############################################################################
+
+There are not mainy alternatives for webhook logging outside of the EEM applet. However you could set up a SNMP server that captures
+device information from the Catalyst Switch and then have it send the information to the webhook server. This will take longer though,
+so in most cases it would be best to use the EEM applet.
