@@ -157,20 +157,20 @@ def device_command(request: Request):
     log("SECURITY_VALIDATION=TRUE")
 
     # Connect to the Cisco DevNet sandbox using Netmiko and execute a read-only command
-    import getpass
     from netmiko import ConnectHandler
 
     # Define the network device connection parameters for Netmiko
 
     device = {
         "device_type": "cisco_ios",
-        "host": "devnetsandboxiosxec9k.cisco.com",
+        "host": "10.10.20.48",
     # WARNING: Hardcoding credentials is insecure and should be avoided in production environments.
     # The reason I am doing it here is because the DevNet sandbox requires specific credentials for access instead of developer/C1sco12345.
     # In order to allow the script to connect to the DevNet sandbox, we need to use the specific credentials provided.
     # This is why the username and password are hardcoded below. Also they are not useable anymore once I have submited this assignment.
-        "username": "s3801941",
-        "password": "q7*_9b6W1NTsv",
+        "username": "developer",
+        "password": "C1sco12345",
+        "port": 22
     }
 
     # Establish a connection to the network device using Netmiko
@@ -179,7 +179,7 @@ def device_command(request: Request):
 
     # Execute the read-only command on the network device
     try:
-        output = net_connect.send_command("show interfaces gigabitEthernet 1/0/1")
+        output = net_connect.send_command("show interfaces GigabitEthernet1")
     except Exception as e:
         log(f"CONNECT_FAIL: NETMIKO - {str(e)}")
         raise HTTPException(status_code=500, detail="Failed to execute command on network device")
@@ -190,7 +190,7 @@ def device_command(request: Request):
         f.write(output)
 
     # Return a short JSON response indicating success
-    return {"status": "success", "output_file": "data/device_cmd.txt", "command": "show interfaces gigabitEthernet 1/0/1"}
+    return {"status": "success", "output_file": "data/device_cmd.txt", "command": "show interfaces gigabitEthernet1"}
 
 
 # 4. Use RESTCONF to get system information from a network device and save the output to data/restconf_system.json and returning a JSON summary.
@@ -211,7 +211,7 @@ def restconf_system(request: Request):
 
     # Define the RESTCONF URL and headers
     # I am useing openconfig-system model for RESTCONF requests because the switch does not support ietf-system model.
-    url = "https://devnetsandboxiosxec9k.cisco.com/restconf/data/openconfig-system:system"
+    url = "https://10.10.20.48/restconf/data/openconfig-system:system"
     headers = {
         "Accept": "application/yang-data+json",
     }
@@ -220,7 +220,7 @@ def restconf_system(request: Request):
     # The reason I am doing it here is because the DevNet sandbox requires specific credentials for access instead of developer/C1sco12345.
     # In order to allow the script to connect to the DevNet sandbox, we need to use the specific credentials provided.
     # This is why the username and password are hardcoded below. Also they are not useable anymore once I have submited this assignment.
-    auth = ("s3801941", "q7*_9b6W1NTsv")
+    auth = ("developer", "C1sco12345")
 
     # Make the RESTCONF GET request to retrieve system information
     try:
@@ -256,7 +256,7 @@ def netconf_system(request: Request):
     from ncclient import manager
 
     # WARNING: Hardcoding credentials is insecure and should be avoided in production environments.
-    auth = {"host": "devnetsandboxiosxec9k.cisco.com", "port": 830, "username": "s3801941", "password": "q7*_9b6W1NTsv", "hostkey_verify": False}
+    auth = {"host": "10.10.20.48", "port": 830, "username": "developer", "password": "C1sco12345", "hostkey_verify": False}
 
     # Make the NETCONF connection and retrieve system platform information
     try:
@@ -294,7 +294,7 @@ def device_running_config(request: Request):
     from netmiko import ConnectHandler
 
     # WARNING: Hardcoding credentials is insecure and should be avoided in production environments.
-    device = {"device_type": "cisco_ios", "host": "devnetsandboxiosxec9k.cisco.com", "username": "s3801941", "password": "q7*_9b6W1NTsv"}
+    device = {"device_type": "cisco_ios", "host": "10.10.20.48", "username": "developer", "password": "C1sco12345"}
 
     try:
         with ConnectHandler(**device) as net_connect:
