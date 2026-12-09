@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" message-id="urn:uuid:70758453-ea19-4513-84c1-b7204ee9211a" xmlns:nc="urn:ietf:params:xml:ns:netconf:base:1.0"><data><system xmlns="http://openconfig.net/yang/system"><state><domain-name>cisco.com</domain-name><motd-banner>
+<rpc-reply xmlns="urn:ietf:params:xml:ns:netconf:base:1.0" message-id="urn:uuid:f380496b-49ff-4a33-b0db-7532dcdcbc10" xmlns:nc="urn:ietf:params:xml:ns:netconf:base:1.0"><data><system xmlns="http://openconfig.net/yang/system"><state><domain-name>cisco.com</domain-name><motd-banner>
 Welcome to the DevNet Sandbox for Cat8000V and IOS XE
 
 The following programmability features are already enabled:
@@ -8,7 +8,7 @@ The following programmability features are already enabled:
 -RESTCONF
 
 Thanks for stopping by.
-</motd-banner><current-datetime>2026-12-09T04:55:35Z+00:00</current-datetime><boot-time>1796780150</boot-time><license xmlns="http://cisco.com/ns/yang/cisco-xe-routing-openconfig-system-ext"><eula>
+</motd-banner><current-datetime>2026-12-09T05:57:08Z+00:00</current-datetime><boot-time>1796780150</boot-time><license xmlns="http://cisco.com/ns/yang/cisco-xe-routing-openconfig-system-ext"><eula>
 PLEASE READ THE FOLLOWING TERMS CAREFULLY. INSTALLING THE LICENSE OR
 LICENSE KEY PROVIDED FOR ANY CISCO SOFTWARE PRODUCT, PRODUCT FEATURE,
 AND/OR SUBSEQUENTLY PROVIDED SOFTWARE FEATURES (COLLECTIVELY, THE
@@ -31,4 +31,4 @@ responsibility to monitor your usage of any such term Software feature to
 ensure that your systems and networks are prepared for a shutdown of the
 Software feature.
 
-</eula></license></state><cpus><cpu><index>0</index><state><total><instant>16</instant></total><user><instant>9</instant></user><kernel><instant>7</instant></kernel><nice><instant>0</instant></nice><idle><instant>84</instant></idle><wait><instant>0</instant></wait><hardware-interrupt><instant>0</instant></hardware-interrupt><software-interrupt><instant>0</instant></software-interrupt></state></cpu></cpus></system></data></rpc-reply>
+</eula></license></state><cpus><cpu><index>0</index><state><total><instant>15</instant></total><user><instant>9</instant></user><kernel><instant>6</instant></kernel><nice><instant>0</instant></nice><idle><instant>85</instant></idle><wait><instant>0</instant></wait><hardware-interrupt><instant>0</instant></hardware-interrupt><software-interrupt><instant>0</instant></software-interrupt></state></cpu></cpus></system></data></rpc-reply>

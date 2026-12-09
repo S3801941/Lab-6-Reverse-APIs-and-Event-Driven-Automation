@@ -102,9 +102,9 @@ def get_joke(request: Request):
 # 2. Create a deck, draw 1 card, and save the card information to data/card.json and data/card.txt
 # This request will have the log markers of WEBHOOK_RECEIVED=/card, CARD_API_CALLED, and RAW_SAVED=card.json
 
-@app.get("/card")
+@app.get("/card/draw")
 def get_card(request: Request):
-    log("WEBHOOK_RECEIVED=/card")
+    log("WEBHOOK_RECEIVED=/card/draw")
 
     # validate security token
     token = request.headers.get("X-Webhook-Token")
